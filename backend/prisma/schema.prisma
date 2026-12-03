@@ -1,0 +1,84 @@
+// Data model: see docs/ERD.md. Change it only through `prisma migrate dev`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADVISOR
+}
+
+enum ApplicationStatus {
+  DRAFT
+  APPLIED
+  INTERVIEWING
+  OFFERED
+  NEEDS_CHANGES
+  APPROVED
+  REJECTED
+}
+
+enum ReviewDecision {
+  NEEDS_CHANGES
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id              Int      @id @default(autoincrement())
+  email           String   @unique
+  passwordHash    String
+  fullName        String
+  role            Role     @default(STUDENT)
+  // Students only; advisors keep NULL, which Postgres allows more than once in a unique column.
+  studentIdNumber String?  @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  applications Application[]
+  reviews      Review[]
+}
+
+model Application {
+  id            Int               @id @default(autoincrement())
+  studentId     Int
+  companyName   String
+  positionTitle String
+  location      String
+  stipend       Float?
+  status        ApplicationStatus @default(DRAFT)
+  startDate     DateTime          @db.Date
+  endDate       DateTime          @db.Date
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  // RESTRICT: a student with applications cannot be deleted.
+  student User     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  reviews Review[]
+
+  @@index([studentId, updatedAt])
+  @@index([status])
+}
+
+model Review {
+  id            Int            @id @default(autoincrement())
+  applicationId Int
+  advisorId     Int
+  comment       String
+  decision      ReviewDecision
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  // RESTRICT: backs the API rule "cannot delete an application with reviews" at the database level.
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  advisor     User        @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+  @@index([advisorId])
+}

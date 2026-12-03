@@ -62,10 +62,10 @@ Git Tag: `m2`
 
 ### Checklist
 - [x] API contract (Appendix B) and ERD in `docs/` — `docs/API.md`, `docs/ERD.md`
-- [ ] NestJS API with one module per resource (controller, service, DTOs)
-- [ ] Prisma schema, migrations and a seed script; PostgreSQL runs in Docker
-- [ ] CRUD endpoints for at least 3 entities, with server-side validation
-- [ ] Correct status codes (200, 201, 204, 400, 404) and consistent error JSON
+- [x] NestJS API with one module per resource (controller, service, DTOs) — `backend/src/{auth,users,applications,reviews}/`
+- [x] Prisma schema, migrations and a seed script; PostgreSQL runs in Docker — `backend/prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `docker-compose.yml`
+- [x] CRUD endpoints for at least 3 entities, with server-side validation — User, Application, Review; `class-validator` DTOs with `whitelist` + `forbidNonWhitelisted`
+- [x] Correct status codes (200, 201, 204, 400, 404) and consistent error JSON — global `HttpExceptionFilter` (`backend/src/common/`)
 
 ### Explain your design
 **Why did you choose this relation (1-N or N-N) between two of your entities?**
