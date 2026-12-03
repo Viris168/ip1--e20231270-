@@ -10,9 +10,13 @@ Data model and relations: see [`ERD.md`](ERD.md).
 | **Auth** | `Authorization: Bearer <accessToken>` on every endpoint except `/auth/*` |
 | **IDs** | Auto-increment integers; a non-integer `:id` returns `400` |
 
-> **Milestones.** M2 delivers every endpoint, the validation and the status codes below. JWT guards, role checks
-> (`401`/`403` for the wrong role) and ownership checks are switched on in M3. Until then the API acts as the seeded
-> student (`id = 1`) for student endpoints and the seeded advisor (`id = 2`) for advisor endpoints.
+> **M2 only: `X-User-Id` instead of a token.** Until the JWT guard lands in M3, the caller is chosen with an
+> `X-User-Id: <id>` header (default `1`). An unknown ID returns `401`. Role, ownership and IDOR rules are already
+> enforced for that user. Seeded users: `1` SOK Vireak (student), `2` Prof. KEO Sophea (advisor), `3` CHAN Dara
+> (student); all use the password `Password123`. Anyone can pick any ID, so this header must be removed in M3.
+
+**Check order on every request:** route and `:id` format → body/query validation (`400`) → role (`403`) →
+existence and ownership (`404`) → business rules (`403`).
 
 ---
 
@@ -160,7 +164,7 @@ The detail endpoint (3.3) adds `reviews: Review[]`, oldest first.
   "decision": "NEEDS_CHANGES",
   "createdAt": "2026-05-18T09:00:00.000Z",
   "updatedAt": "2026-05-18T09:00:00.000Z",
-  "advisor": { "id": 2, "fullName": "Dr. CHAN Dara" }
+  "advisor": { "id": 2, "fullName": "Prof. KEO Sophea" }
 }
 ```
 
@@ -297,10 +301,12 @@ Owning student only. Same fields as 3.2, all optional; at least one required. `s
 each other after merging with the stored values.
 
 Rules, checked in this order:
-1. Not found or not owner → `404`
-2. Status `APPROVED` or `REJECTED` → `403` `"Approved or rejected applications cannot be modified"`
-3. Body invalid → `400`
-4. Current status `NEEDS_CHANGES` → saved with `status = APPLIED` (resubmitted), whatever `status` the body sent
+1. Body invalid → `400`
+2. Caller is an advisor → `403` `"Only students can edit applications"`
+3. Not found or not owner → `404`
+4. Status `APPROVED` or `REJECTED` → `403` `"Approved or rejected applications cannot be modified"`
+5. Empty body, or `endDate` not after `startDate` once merged with the stored values → `400`
+6. Current status `NEEDS_CHANGES` → saved with `status = APPLIED` (resubmitted), whatever `status` the body sent
 
 - `200` → updated Application
 - `400`, `401`, `403`, `404`
@@ -309,9 +315,10 @@ Rules, checked in this order:
 
 Owning student only.
 
-1. Not found or not owner → `404`
-2. Status not `DRAFT`/`APPLIED` → `403` `"Only draft or applied applications can be deleted"`
-3. Has at least one review → `403` `"Cannot delete application with existing reviews"`
+1. Caller is an advisor → `403` `"Only students can delete applications"`
+2. Not found or not owner → `404`
+3. Status not `DRAFT`/`APPLIED` → `403` `"Only draft or applied applications can be deleted"`
+4. Has at least one review → `403` `"Cannot delete application with existing reviews"`
 
 - `204` (empty body)
 - `400`, `401`, `403`, `404`

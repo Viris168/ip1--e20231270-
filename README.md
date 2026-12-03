@@ -28,11 +28,27 @@ docker compose up -d
 ```bash
 cd backend
 npm install
-npx prisma migrate dev --name init
-npm run seed
+cp .env.example .env        # then set JWT_SECRET to a random 32+ character string
+npm run db:up               # PostgreSQL 16 in Docker on port 5433
+npx prisma migrate deploy   # apply migrations (use `npm run prisma:migrate` while changing the schema)
+npm run seed                # wipes the tables and loads demo data
 npm run start:dev
 ```
-Backend runs at: `http://localhost:3000`
+Backend runs at: `http://localhost:3000`. Endpoints: [`docs/API.md`](docs/API.md); data model: [`docs/ERD.md`](docs/ERD.md).
+
+Demo accounts (password `Password123` for all, development only):
+
+| ID | Email | Role |
+|---|---|---|
+| 1 | `vireak.sok@student.itc.edu.kh` | Student |
+| 2 | `sophea.keo@itc.edu.kh` | Advisor |
+| 3 | `dara.chan@student.itc.edu.kh` | Student |
+
+In M2 the API has no auth guard yet: send `X-User-Id: <id>` to act as one of these users (default `1`).
+
+```bash
+curl -H 'X-User-Id: 2' 'http://localhost:3000/applications?status=APPLIED'
+```
 
 ### 3. Frontend Setup (Vue 3 + Vite)
 ```bash
