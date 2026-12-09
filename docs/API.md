@@ -28,6 +28,7 @@ existence and ownership (`404`) → business rules (`403`).
 | 1.2 | `POST` | `/auth/login` | Public | `200` Token + User | `400`, `401` |
 | 2.1 | `GET` | `/users/me` | Any | `200` User | `401` |
 | 2.2 | `PATCH` | `/users/me` | Any | `200` User | `400`, `401` |
+| 2.3 | `DELETE` | `/users/me` | Any | `204` | `401`, `403`, `404` |
 | 3.1 | `GET` | `/applications` | Student (own), Advisor (all) | `200` Page of Application | `400`, `401` |
 | 3.2 | `POST` | `/applications` | Student | `201` Application | `400`, `401`, `403` |
 | 3.3 | `GET` | `/applications/:id` | Student (own), Advisor | `200` Application + reviews | `400`, `401`, `404` |
@@ -36,9 +37,10 @@ existence and ownership (`404`) → business rules (`403`).
 | 4.1 | `GET` | `/applications/:id/reviews` | Student (own), Advisor | `200` Review[] | `400`, `401`, `404` |
 | 4.2 | `POST` | `/applications/:id/reviews` | Advisor | `201` Review | `400`, `401`, `403`, `404` |
 | 4.3 | `PATCH` | `/reviews/:id` | Advisor (author) | `200` Review | `400`, `401`, `403`, `404` |
+| 4.4 | `DELETE` | `/reviews/:id` | Advisor (author) | `204` | `400`, `401`, `403`, `404` |
 
-CRUD coverage: **User** (create, read, update), **Application** (create, read, update, delete), **Review** (create, read,
-update). Reviews and accounts are not deleted through the API because the review thread is the academic audit trail.
+CRUD coverage: **User** (create, read, update, delete), **Application** (create, read, update, delete), **Review** (create, read,
+update, delete).
 
 ---
 
@@ -231,6 +233,15 @@ Updates the logged-in user's profile. All fields optional; at least one required
 - `200` → User
 - `400`, `401`
 
+### 2.3 `DELETE /users/me`
+
+Deletes the logged-in user's account. Accounts with existing applications or reviews cannot be deleted (`ON DELETE RESTRICT`).
+
+- `204` (empty body)
+- `401`
+- `403` → user has existing applications or reviews
+- `404` → user does not exist
+
 ### 3.1 `GET /applications`
 
 Paginated list. Students get only their own applications; advisors get all of them. Sorted by `updatedAt` descending.
@@ -362,6 +373,16 @@ application status); sending it returns `400`.
 
 - `200` → Review
 - `400`, `401`
+- `403` → caller is a student or not the author
+- `404` → review does not exist
+
+### 4.4 `DELETE /reviews/:id`
+
+The advisor who wrote the review may delete it.
+
+- `204` (empty body)
+- `400` → `:id` is not an integer
+- `401`
 - `403` → caller is a student or not the author
 - `404` → review does not exist
 

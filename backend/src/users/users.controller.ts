@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch } from '@nestjs/common';
 import { ActingUser, CurrentUser } from '../common/acting-user';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
@@ -15,5 +15,11 @@ export class UsersController {
   @Patch('me')
   updateMe(@CurrentUser() user: ActingUser, @Body() dto: UpdateUserDto) {
     return this.users.updateMe(user, dto);
+  }
+
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeMe(@CurrentUser() user: ActingUser) {
+    return this.users.removeMe(user);
   }
 }

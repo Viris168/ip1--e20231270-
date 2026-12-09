@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import { ActingUser, CurrentUser } from '../common/acting-user';
 import { ParseIdPipe } from '../common/parse-id.pipe';
 import { CreateReviewDto } from './dto/create-review.dto';
@@ -27,5 +27,11 @@ export class ReviewsController {
   @Patch('reviews/:id')
   update(@CurrentUser() user: ActingUser, @Param('id', ParseIdPipe) id: number, @Body() dto: UpdateReviewDto) {
     return this.reviews.update(user, id, dto);
+  }
+
+  @Delete('reviews/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(@CurrentUser() user: ActingUser, @Param('id', ParseIdPipe) id: number) {
+    return this.reviews.remove(user, id);
   }
 }

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActingUser } from '../common/acting-user';
 import { isEmptyPatch } from '../common/validation';
@@ -33,5 +33,20 @@ export class UsersService {
       }
       throw error;
     }
+  }
+
+  async removeMe(user: ActingUser) {
+    const current = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { _count: { select: { applications: true, reviews: true } } }
+    });
+    if (!current) {
+      throw new NotFoundException('User not found');
+    }
+    if (current._count.applications > 0 || current._count.reviews > 0) {
+      throw new ForbiddenException('Cannot delete user with existing applications or reviews');
+    }
+    // If a child record lands between the check and the delete, FK RESTRICT fails with 403.
+    await this.prisma.user.delete({ where: { id: user.id } });
   }
 }
