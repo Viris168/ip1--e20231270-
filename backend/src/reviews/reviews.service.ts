@@ -47,15 +47,24 @@ export class ReviewsService {
   }
 
   async update(user: ActingUser, id: number, dto: UpdateReviewDto) {
-    this.assertAdvisor(user, 'Only advisors can edit reviews');
+    await this.assertAuthor(user, id, 'Only advisors can edit reviews', 'Only the author can edit this review');
+    return this.prisma.review.update({ where: { id }, data: dto, include: reviewInclude });
+  }
+
+  async remove(user: ActingUser, id: number) {
+    await this.assertAuthor(user, id, 'Only advisors can delete reviews', 'Only the author can delete this review');
+    await this.prisma.review.delete({ where: { id } });
+  }
+
+  private async assertAuthor(user: ActingUser, id: number, roleMessage: string, authorMessage: string) {
+    this.assertAdvisor(user, roleMessage);
     const review = await this.prisma.review.findUnique({ where: { id }, select: { advisorId: true } });
     if (!review) {
       throw new NotFoundException('Review not found');
     }
     if (review.advisorId !== user.id) {
-      throw new ForbiddenException('Only the author can edit this review');
+      throw new ForbiddenException(authorMessage);
     }
-    return this.prisma.review.update({ where: { id }, data: dto, include: reviewInclude });
   }
 
   private assertAdvisor(user: ActingUser, message: string) {
