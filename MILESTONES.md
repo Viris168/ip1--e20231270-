@@ -69,7 +69,11 @@ Git Tag: `m2`
 
 ### Explain your design
 **Why did you choose this relation (1-N or N-N) between two of your entities?**
-*(To be completed during M2)*
+
+I chose **`1:N` relations** (`User → Application`, `Application → Review`, and `User → Review`) instead of direct `N:N` join tables:
+
+- **`User` → `Application` (`1:N`, `Application.studentId` → `User.id`, `ON DELETE RESTRICT`):** A student can submit many internship applications, while each application belongs to exactly one student. Modeling this as `1:N` gives every application a single owner, which directly supports ownership checks and IDOR protection (`application.studentId !== user.id` returns `404`).
+- **`Application` → `Review` (`1:N`) and `User` → `Review` (`1:N`) via `Review`:** Logically, advisors and applications are many-to-many (an advisor reviews many applications, and an application can receive multiple reviews, such as `NEEDS_CHANGES` followed by `APPROVED`). Instead of a plain `N:N` join table, I modeled `Review` as a first-class entity with two `1:N` foreign keys (`applicationId` and `advisorId`) because the relationship carries its own domain attributes (`comment`, `decision`, `createdAt`, `updatedAt`), supports a chronological review thread (including multiple reviews on the same application), and enforces `ON DELETE RESTRICT` to preserve the audit trail.
 
 ---
 
